@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import json
 import math
+import os
+from pathlib import Path
+from unittest.mock import Mock
 from zipfile import ZipFile
 
 import matplotlib.pyplot as plt
 import pandas as pd
+import pytest
 
-from intraday_trend_navigator.analysis.connectors import SampleDataConnector
+from intraday_trend_navigator.analysis.connectors import SampleDataConnector, get_data_connector
+from intraday_trend_navigator.analysis.data_loader import load_market_data
 from intraday_trend_navigator.analysis.engine import run_full_analysis
 from intraday_trend_navigator.analysis.exhaustion import assess_exhaustion
 from intraday_trend_navigator.analysis.fibonacci import build_fibonacci_analysis
@@ -22,6 +27,7 @@ from intraday_trend_navigator.analysis.structure import build_parallel_channel, 
 from intraday_trend_navigator.charts.charting import _center_price_axis, _channel_color, _draw_fibs, _draw_trade_plan
 from intraday_trend_navigator.config.chapter_presets import CHAPTER_PRESETS, get_chapter_preset
 from intraday_trend_navigator.config.profiles import TIMEFRAME_PROFILES
+from intraday_trend_navigator.config.settings import load_settings
 from intraday_trend_navigator.config.symbols import infer_asset_class, infer_market_profile
 from intraday_trend_navigator.reports.report_writer import build_markdown_report, write_docx_report, write_json
 from intraday_trend_navigator.utils.files import make_run_folder, safe_symbol_token
@@ -64,6 +70,43 @@ def test_timeframes_are_independent(tmp_path) -> None:
     assert loaded["trade_execution"].attrs["profile_key"] == "trade_execution"
     assert len({len(frame) for frame in loaded.values()}) == 3
 
+
+def test_synthetic_data_repeats_from_empty_directories(tmp_path) -> None:
+    original = SampleDataConnector(tmp_path / "first")
+    regenerated = SampleDataConnector(tmp_path / "second")
+    for key, count, minutes in [("trend_map", 90, 30), ("active_setup", 160, 15), ("trade_execution", 240, 5)]:
+        frame = original.load_ohlcv("ES=F", key)
+        pd.testing.assert_frame_equal(frame, regenerated.load_ohlcv("ES=F", key), check_exact=True)
+        assert len(frame) == count
+        assert frame.index[1] - frame.index[0] == pd.Timedelta(minutes=minutes)
+        assert frame.attrs["is_synthetic"] and frame["is_synthetic"].all()
+
+
+def test_settings_precedence_without_environment_side_effects(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("MARKET_DATA_CACHE_DIR", raising=False)
+    monkeypatch.delenv("COMMERCIAL_PROVIDER_API_KEY", raising=False)
+    config = tmp_path / "appsettings.json"
+    config.write_text('{"market_data_cache_dir": "json-cache"}', encoding="utf-8")
+    assert load_settings(config).market_data_cache_dir == "json-cache"
+
+    env_file = tmp_path / ".env"
+    env_file.write_text('MARKET_DATA_CACHE_DIR="file-cache"\nCOMMERCIAL_PROVIDER_API_KEY=example-only\n', encoding="utf-8")
+    settings = load_settings(config)
+    assert settings.market_data_cache_dir == "file-cache"
+    assert settings.commercial_provider_api_key == "example-only"
+    assert "example-only" not in repr(settings)
+    assert "COMMERCIAL_PROVIDER_API_KEY" not in os.environ
+    assert "MARKET_DATA_CACHE_DIR" not in os.environ
+
+    monkeypatch.setenv("MARKET_DATA_CACHE_DIR", "process-cache")
+    assert load_settings(config).market_data_cache_dir == "process-cache"
+
+
+def test_explicit_connector_receives_the_same_validation() -> None:
+    empty_connector = Mock()
+    empty_connector.load_ohlcv.return_value = pd.DataFrame()
+    with pytest.raises(ValueError, match="No OHLCV rows"):
+        load_market_data("SPY", "trend_map", connector=empty_connector)
 
 
 def test_default_pivot_size_is_fifteen() -> None:
@@ -319,6 +362,8 @@ def test_report_generation() -> None:
     }
     report = build_markdown_report(payload)
     assert "## Decision" in report
+    assert "**Data source** · demo" in report
+    assert "paper-trading practice" in report
     for removed in ["## Summary", "## Indicators", "## Ledger", "## Journal", "## Files", "## Disclaimer"]:
         assert removed not in report
 
@@ -353,15 +398,35 @@ def test_docx_and_json_report_generation(tmp_path) -> None:
     with ZipFile(path) as archive:
         document_xml = archive.read("word/document.xml").decode("utf-8")
     assert "Decision" in document_xml
+    assert "Data source · demo" in document_xml
+    assert "paper-trading practice" in document_xml
     for removed in ["Summary", "Indicators", "Ledger", "Journal", "Files", "Disclaimer"]:
         assert removed not in document_xml
 
 
 def test_full_engine_generates_report(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
+    for key in ("DATA_CONNECTOR", "CUSTOM_MODEL_ADAPTERS", "SAMPLE_DATA_DIR", "DISPLAY", "WAYLAND_DISPLAY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("MARKET_DATA_CACHE_DIR", "configured-cache")
+    connector_factory = Mock(wraps=get_data_connector)
+    monkeypatch.setattr("intraday_trend_navigator.analysis.data_loader.get_data_connector", connector_factory)
+    network_connection = Mock(side_effect=AssertionError("Offline analysis attempted a network connection"))
+    monkeypatch.setattr("socket.socket.connect", network_connection)
+    monkeypatch.setattr("socket.getaddrinfo", network_connection)
     result = run_full_analysis("SPY", chapter=21, output_root="outputs")
+    network_connection.assert_not_called()
+    assert connector_factory.call_count == 3
+    assert all(call.args[0].market_data_cache_dir == "configured-cache" for call in connector_factory.call_args_list)
+    assert plt.get_backend().lower() == "agg"
     assert result.final_decision in PERMITTED_ACTIONS
     assert result.decision_summary["model_result"]["status"] == "model_unavailable"
+    assert result.data_source == "SYNTHETIC_SAMPLE educational OHLCV"
+    assert len(result.profile_rows) == 3
+    figures = list((Path(result.output_dir) / "figures").glob("*.png"))
+    assert len(figures) == 4
+    for figure in figures:
+        assert figure.read_bytes().startswith(b"\x89PNG")
     assert any(item.endswith("reports/SPY_analysis_report.docx") for item in result.generated_files)
     assert any(item.endswith("tables/journal_rows.csv") for item in result.generated_files)
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import webbrowser
 
 
@@ -12,6 +13,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.desktop:
+        if sys.platform != "win32":
+            parser.error("--desktop requires Windows and Tkinter. Omit --desktop to use the web interface.")
         from intraday_trend_navigator.windows_form.main_window import TradingForecastApp
 
         TradingForecastApp().mainloop()

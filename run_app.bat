@@ -35,9 +35,6 @@ if errorlevel 1 goto PipFailed
 "%VENV_PY%" -m pip install -r requirements.txt
 if errorlevel 1 goto PipFailed
 
-"%VENV_PY%" -m pip install -e .
-if errorlevel 1 goto PipFailed
-
 if defined SETUP_ONLY (
     echo.
     echo Setup complete. Run the app with run_app.bat
