@@ -55,6 +55,7 @@ Install Python 3.12 and its `venv` support through your distribution. Run these 
 
 ```bash
 python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install '.[dev]'
 .venv/bin/python -m pytest
 .venv/bin/python -m intraday_trend_navigator --no-browser
