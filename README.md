@@ -1,6 +1,6 @@
 # AI Intraday Trend Navigator
 
-A free Windows desktop app for educational intraday trend research inspired by *Master Intraday Trends With AI*.
+A free local web app for educational intraday trend research inspired by *Master Intraday Trends With AI*.
 
 The app analyzes 30-minute, 15-minute, and 5-minute charts independently, then combines their evidence into an explainable decision panel. It draws validated parallel trend channels, support/resistance, VWAP, Fibonacci retracements/extensions, tight scenario forecasts, invalidation, and targets. It exports charts, CSV tables, JSON summaries, Markdown, and Word reports.
 
@@ -44,7 +44,9 @@ cd "C:\path\to\IntraDayTrader"
 - Create `.venv` if it does not exist.
 - Install or update the required Python libraries from `requirements.txt`.
 - Install this app into the virtual environment.
-- Start AI Intraday Trend Navigator.
+- Start AI Intraday Trend Navigator and open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your default browser.
+
+Choose a chapter and symbol, then select **Run analysis**. Use the result tabs to view the 30m, 15m, and 5m charts, inspect the decision and model output, and download files. Word and Markdown reports are available at the top of the results. Keep the terminal open while using the dashboard and press `Ctrl+C` to stop the local server.
 
 If Python is missing or too old, the batch file stops and shows the Python download/PATH instructions. It will not print a false success message.
 
@@ -63,6 +65,8 @@ After the environment exists, you can also run:
 ```powershell
 .\.venv\Scripts\python.exe -m intraday_trend_navigator
 ```
+
+Use `--port 8766` if the default port is in use, `--no-browser` to keep the browser from opening automatically, or `--desktop` to launch the legacy Windows interface. The web dashboard listens on the local computer.
 
 ## Data Connectors
 

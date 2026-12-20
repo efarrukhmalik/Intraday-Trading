@@ -13,10 +13,12 @@ if errorlevel 1 (
 
 python -m PyInstaller ^
   --noconfirm ^
-  --windowed ^
   --name "AI Intraday Trend Navigator" ^
   --paths src ^
+  --collect-data intraday_trend_navigator.app ^
   src\intraday_trend_navigator\__main__.py
+
+if errorlevel 1 exit /b %ERRORLEVEL%
 
 echo.
 echo Build complete. Check the dist folder.
