@@ -15,8 +15,9 @@ py -3.12 -m venv .venv
 .venv\Scripts\activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m pip install -e .
 ```
+
+For Linux and Python 3.12, follow [Linux Quick Start](README.md#linux-quick-start).
 
 ## Run Tests
 
@@ -29,7 +30,7 @@ python -m pytest
 - Do not commit API keys, broker credentials, tokens, private files, or private market-data exports.
 - Do not add brokerage execution, live order placement, or automated live trading.
 - Do not redistribute proprietary market data.
-- Keep the default Yahoo-style connector limited to educational, research, demonstration, and personal analysis workflows.
+- Keep the optional Yahoo Finance demo connector limited to educational, research, demonstration, and personal analysis workflows.
 - Commercial or professional data workflows should use a properly licensed connector and should not silently fall back to the demo connector.
 
 ## Pull Request Checklist

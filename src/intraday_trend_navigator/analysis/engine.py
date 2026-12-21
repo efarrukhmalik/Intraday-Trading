@@ -155,7 +155,7 @@ def _model_result_to_forecast(frame: pd.DataFrame, model_result: ModelResult, fa
     return fallback
 
 
-def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = "outputs", cache_dir: str | Path = "data/market_cache") -> AnalysisResult:
+def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = "outputs", cache_dir: str | Path | None = None) -> AnalysisResult:
     display_symbol = normalize_symbol(symbol)
     if not display_symbol:
         raise ValueError("Please choose or type a symbol.")

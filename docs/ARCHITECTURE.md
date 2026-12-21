@@ -1,7 +1,9 @@
 # Architecture
 
-The app is a Tkinter Windows desktop shell over a small Python analysis package.
+The app serves a local Flask dashboard over the Python analysis package. It renders generated charts and tables in the browser and serves downloads from the completed run folder.
 
+- `app/` provides the browser entry point, dashboard, and download routes.
+- `windows_form/` provides the legacy Tkinter interface, available with `--desktop`.
 - `config/` defines timeframes, symbols, chapters, notices, and settings.
 - `analysis/` loads data, computes indicators, validates structure, builds channels/Fibonacci, scores lifecycle/exhaustion, applies risk rules, and calls model adapters.
 - `charts/` renders white-background PNG charts with no gridlines.

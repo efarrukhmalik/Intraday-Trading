@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Intraday Trend Navigator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="{{ url_for('home') }}">AI Intraday Trend Navigator</a>
+      <a class="top-link" href="#about">About &amp; data sources</a>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="setup" aria-labelledby="setup-title">
+      <h1 id="setup-title">Intraday research</h1>
+      <form id="analysis-form" method="post" action="{{ url_for('analyze') }}">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        <label>Chapter
+          <select name="chapter" required>
+            {% for preset in chapters %}
+            <option value="{{ preset.chapter }}" {% if preset.chapter == chapter %}selected{% endif %}>{{ preset.chapter }} · {{ preset.title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Symbol
+          <select name="symbol" required>
+            {% for option in symbols %}
+            <option {% if option == symbol %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Custom symbol <span class="muted">(optional)</span>
+          <input name="custom_symbol" value="{{ custom_symbol }}" maxlength="32" placeholder="e.g. NQ=F" autocapitalize="characters" spellcheck="false" aria-describedby="symbol-help">
+        </label>
+        <button type="submit">Run analysis</button>
+      </form>
+      <p class="form-note" id="symbol-help">A custom symbol overrides the dropdown.</p>
+      <p class="progress" id="analysis-progress" role="status" hidden>Running analysis and generating charts and reports…</p>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    </section>
+
+    {% if result %}
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-heading">
+        <div>
+          <h2 id="results-title">{{ result.symbol }} <span class="asset">{{ result.asset_class | replace('_', ' ') }}</span></h2>
+          <p>{{ result.data_source }} · {{ result.generated_at | replace('T', ' ') }}</p>
+        </div>
+        {% if reports %}
+        <div class="report-links" aria-label="Report downloads">
+          {% for report in reports %}
+          <a class="secondary" href="{{ url_for('download', run_id=run_id, name=report) }}">{{ 'Download Word' if report.endswith('.docx') else 'Download Markdown' }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <dl class="summary">
+        <div><dt>Permitted action</dt><dd>{{ result.final_decision | replace('_', ' ') | capitalize }}</dd></div>
+        <div><dt>Lifecycle</dt><dd>{{ result.decision_panel.lifecycle_state | replace('_', ' ') | capitalize }}</dd></div>
+        <div><dt>Data quality</dt><dd>{{ result.data_quality_status | capitalize }}</dd></div>
+      </dl>
+      <nav class="views" id="views" aria-label="Analysis views">
+        {% for key, title in views.items() %}
+        <a href="{{ url_for('run', run_id=run_id, view=key) }}#views" {% if key == view %}aria-current="page"{% endif %}>{{ title }}</a>
+        {% endfor %}
+      </nav>
+      <section class="view" aria-labelledby="view-title">
+        <h3 id="view-title">{{ views[view] }}{% if view in profiles %} <span class="muted">· {{ profiles[view].interval }}</span>{% endif %}</h3>
+        {% if chart %}
+        <figure>
+          <a href="{{ url_for('download', run_id=run_id, name=chart, inline=1) }}">
+            <img src="{{ url_for('download', run_id=run_id, name=chart, inline=1) }}" alt="Open full-size {{ views[view] }} chart for {{ result.symbol }}">
+          </a>
+        </figure>
+        {% endif %}
+
+        {% if view == 'files' %}
+        <ul class="files">
+          {% for name in result.generated_files %}
+          <li><a href="{{ url_for('download', run_id=run_id, name=name) }}">{{ name }}</a></li>
+          {% endfor %}
+        </ul>
+        {% elif view in ('decision', 'model') %}
+        {% set details = result.decision_panel if view == 'decision' else result.model_result %}
+        <dl class="details">
+          {% for label, value in details.items() %}
+          <div><dt>{{ label | replace('_', ' ') | capitalize }}</dt><dd>
+            {% if value is mapping or (value is sequence and value is not string) %}
+            <pre>{{ value | tojson(indent=2) }}</pre>
+            {% elif value is none or value == '' %}—{% else %}{{ value }}{% endif %}
+          </dd></div>
+          {% endfor %}
+        </dl>
+        {% elif view in profiles and rows %}
+        <dl class="details">
+          {% for column in columns %}
+          <div><dt>{{ column | replace('_', ' ') | capitalize }}</dt><dd>{{ rows[0][column] or '—' }}</dd></div>
+          {% endfor %}
+        </dl>
+        {% elif rows %}
+        <div class="table-wrap" tabindex="0" role="region" aria-label="{{ views[view] }} table">
+          <table aria-labelledby="view-title">
+            <thead><tr>{% for column in columns %}<th scope="col">{{ column | replace('_', ' ') | capitalize }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in rows %}<tr>{% for column in columns %}<td>{{ row[column] or '—' }}</td>{% endfor %}</tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted">No rows were generated for this view.</p>
+        {% endif %}
+        {% if view in profiles and result.warnings %}
+        <details class="warnings"><summary>Analysis warnings ({{ result.warnings | length }})</summary>
+          <ul>{% for warning in result.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+      </section>
+    </section>
+    {% else %}
+    <section class="overview" aria-labelledby="overview-title">
+      <h2 id="overview-title">Timeframe views</h2>
+      <div class="profile-grid">
+        {% for profile in profiles.values() %}
+        <article>
+          <p class="interval">{{ profile.interval }}</p>
+          <h3>{{ profile.label }}</h3>
+          <p>{{ profile.purpose }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <footer id="about">
+      <p>For educational research and paper planning only.</p>
+      <details><summary>{{ notices.TRADING_DISCLAIMER_TITLE }}</summary><p>{{ notices.TRADING_DISCLAIMER_BODY }}</p></details>
+      <details><summary>{{ notices.DATA_SOURCE_NOTICE_TITLE }}</summary><p>{{ notices.DATA_SOURCE_NOTICE_BODY }}</p></details>
+    </footer>
+  </main>
+</body>
+</html>

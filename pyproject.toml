@@ -1,17 +1,19 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "intraday-trend-navigator"
 version = "0.1.0"
-description = "Free Windows desktop app for educational intraday trend lifecycle, Fibonacci, channel, and model-adapter research."
+description = "Local web app for educational intraday trend lifecycle, Fibonacci, channel, and model-adapter research."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "AI Intraday Trend Navigator Contributors" }]
 dependencies = [
-  "pandas>=1.5",
+  "Flask>=3.1,<4",
+  "pandas>=2.0",
   "numpy>=1.24",
   "matplotlib>=3.7",
   "python-docx>=1.1",
@@ -19,7 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
-build = ["pyinstaller>=6.0"]
+build = ["pyinstaller>=6.0; sys_platform == 'win32'"]
 models = ["xgboost", "lightgbm"]
 
 [project.scripts]
@@ -27,6 +29,9 @@ intraday-trend-navigator = "intraday_trend_navigator.app.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"intraday_trend_navigator.app" = ["templates/*.html", "static/*.css", "static/*.js"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

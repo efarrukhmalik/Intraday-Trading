@@ -24,7 +24,17 @@ def ensure_dir(path: str | Path) -> Path:
 
 
 def make_run_folder(output_root: str | Path, symbol: str) -> Path:
-    folder = Path(output_root) / f"{safe_symbol_token(symbol)}_{timestamp_token()}"
+    root = ensure_dir(output_root)
+    name = f"{safe_symbol_token(symbol)}_{timestamp_token()}"
+    folder = root / name
+    suffix = 1
+    while True:
+        try:
+            folder.mkdir()
+            break
+        except FileExistsError:
+            suffix += 1
+            folder = root / f"{name}_{suffix}"
     for child in ["data", "figures", "tables", "reports", "json", "logs"]:
         ensure_dir(folder / child)
     return folder

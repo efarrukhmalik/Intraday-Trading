@@ -7,6 +7,8 @@ dist/
 build/
 *.egg-info/
 .env
+.env.*
+!.env.example
 appsettings.json
 outputs/*
 !outputs/.gitkeep
@@ -15,4 +17,6 @@ sample_outputs/*
 model_artifacts/*
 !model_artifacts/.gitkeep
 data/market_cache/
+data/samples/
 outputs_smoke/
+/AI Intraday Trend Navigator.spec
