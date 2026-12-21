@@ -10,25 +10,23 @@ Trading and investing involve substantial risk, including the possible loss of p
 
 Users are responsible for their own decisions, independent verification, risk controls, and compliance with applicable laws, exchange rules, broker requirements, and market-data vendor terms. The app does not place trades, connect to brokerage accounts, manage live accounts, or provide automated live trading."""
 
-DATA_SOURCE_NOTICE_BODY = """AI Intraday Trend Navigator may include a default Yahoo Finance / yfinance-style data connector for educational, research, demonstration, and personal analysis workflows.
+DATA_SOURCE_NOTICE_BODY = """AI Intraday Trend Navigator uses synthetic educational data by default. The optional Yahoo Finance chart API demo connector is for educational, research, demonstration, and personal analysis workflows.
 
-This default connector is not intended for commercial use, redistribution, production trading systems, client-facing financial products, paid advisory services, or institutional use.
+The Yahoo Finance demo connector is not intended for commercial use, redistribution, production trading systems, client-facing financial products, paid advisory services, or institutional use.
 
-If you use this app for commercial, professional, institutional, client-facing, or production purposes, you must remove or disable the default Yahoo Finance / yfinance-style connector and replace it with a properly licensed commercial market-data connector. You are also responsible for complying with all market-data vendor terms, exchange rules, redistribution restrictions, and applicable laws.
+If you use this app for commercial, professional, institutional, client-facing, or production purposes, use a properly licensed commercial market-data connector. You are also responsible for complying with all market-data vendor terms, exchange rules, redistribution restrictions, and applicable laws.
 
-The app is designed with a connector-based data layer so users can swap the default educational data source for a licensed provider.
-
-Do not imply that Yahoo, Yahoo Finance, or yfinance sponsors, endorses, licenses, or supports this app."""
+Do not imply that Yahoo or Yahoo Finance sponsors, endorses, licenses, or supports this app."""
 
 REPORT_DATA_SOURCE_NOTE = (
-    "Data source note: the default Yahoo Finance / yfinance-style connector is for "
+    "The optional Yahoo Finance demo connector is for "
     "educational, research, demonstration, and personal analysis workflows. "
     "Commercial or production users must remove or disable it and replace it "
     "with a properly licensed commercial market-data connector."
 )
 
 REPORT_TRADING_DISCLAIMER = (
-    "Trading risk disclaimer: AI Intraday Trend Navigator is provided for "
+    "AI Intraday Trend Navigator is provided for "
     "educational, research, planning, simulation, and paper-trading practice only. "
     "It is not financial, investment, tax, legal, or trading advice. Trading and "
     "investing involve substantial risk, including possible loss of principal. "

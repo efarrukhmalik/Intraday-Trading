@@ -13,6 +13,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
+from intraday_trend_navigator.config.notices import REPORT_DATA_SOURCE_NOTE, REPORT_TRADING_DISCLAIMER
 from intraday_trend_navigator.utils.files import ensure_dir
 
 
@@ -64,6 +65,8 @@ def markdown_table(rows: list[dict[str, Any]]) -> str:
 def build_markdown_report(payload: dict[str, Any]) -> str:
     return f"""# AI Intraday Trend Navigator Report
 
+**Data source** · {payload.get('data_source', 'Unavailable')}
+
 ## Profiles
 
 {markdown_table(payload['profile_rows'])}
@@ -105,6 +108,10 @@ def build_markdown_report(payload: dict[str, Any]) -> str:
 {payload['risk_summary']}
 
 {payload['forecast_summary']}
+
+{REPORT_TRADING_DISCLAIMER}
+
+{REPORT_DATA_SOURCE_NOTE}
 """
 
 def write_markdown(path: str | Path, content: str) -> Path:
@@ -194,7 +201,7 @@ def write_docx_report(path: str | Path, payload: dict[str, Any]) -> Path:
     subtitle = doc.add_paragraph(f"{payload['symbol']} | Chapter {payload.get('chapter')} | {payload['generated_at']}")
     subtitle.runs[0].font.size = Pt(9)
     subtitle.runs[0].font.color.rgb = RGBColor.from_string("555555")
-
+    doc.add_paragraph(f"Data source · {payload.get('data_source', 'Unavailable')}")
 
     figure_paths = payload.get("figure_paths", [])
     if figure_paths:
@@ -225,7 +232,8 @@ def write_docx_report(path: str | Path, payload: dict[str, Any]) -> Path:
     doc.add_heading("Explain", level=1)
     for key in ["structure_summary", "setup_summary", "risk_summary", "forecast_summary"]:
         doc.add_paragraph(payload.get(key, ""))
-
+    doc.add_paragraph(REPORT_TRADING_DISCLAIMER)
+    doc.add_paragraph(REPORT_DATA_SOURCE_NOTE)
 
     footer = doc.sections[0].footer.paragraphs[0]
     footer.text = "AI Intraday Trend Navigator - educational research and paper planning"
