@@ -63,7 +63,7 @@ def markdown_table(rows: list[dict[str, Any]]) -> str:
 
 
 def build_markdown_report(payload: dict[str, Any]) -> str:
-    return f"""# AI Intraday Trend Navigator Report
+    return f"""# Intraday Trend Navigator Report
 
 **Data source** · {payload.get('data_source', 'Unavailable')}
 
@@ -79,9 +79,9 @@ def build_markdown_report(payload: dict[str, Any]) -> str:
 
 {markdown_table(payload.get('setup_risk_rows', []))}
 
-## Model
+## Scenario
 
-{markdown_table(payload.get('module_rows', []))}
+{markdown_table(payload.get('scenario_rows', []))}
 
 ## Lifecycle
 
@@ -193,7 +193,7 @@ def write_docx_report(path: str | Path, payload: dict[str, Any]) -> Path:
 
     title = doc.add_paragraph()
     title.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    run = title.add_run("AI Intraday Trend Navigator")
+    run = title.add_run("Intraday Trend Navigator")
     run.font.name = "Calibri"
     run.font.size = Pt(17)
     run.font.bold = True
@@ -219,7 +219,7 @@ def write_docx_report(path: str | Path, payload: dict[str, Any]) -> Path:
         ("Profiles", payload.get("profile_rows", []), ["symbol", "chapter", "profile", "interval", "lookback", "rows", "last_close", "status", "lifecycle", "channel"]),
         ("Decision", payload.get("decision_rows", []), ["field", "value"]),
         ("Setup", payload.get("setup_risk_rows", []), None),
-        ("Model", payload.get("module_rows", []), None),
+        ("Scenario", payload.get("scenario_rows", []), None),
         ("Lifecycle", payload.get("lifecycle_rows", []), None),
         ("Exhaustion", payload.get("exhaustion_rows", []), None),
         ("Levels", payload.get("level_rows", []), None),
@@ -236,7 +236,7 @@ def write_docx_report(path: str | Path, payload: dict[str, Any]) -> Path:
     doc.add_paragraph(REPORT_DATA_SOURCE_NOTE)
 
     footer = doc.sections[0].footer.paragraphs[0]
-    footer.text = "AI Intraday Trend Navigator - educational research and paper planning"
+    footer.text = "Intraday Trend Navigator - educational research and paper planning"
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.save(target)
     return target

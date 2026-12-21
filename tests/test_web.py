@@ -10,6 +10,7 @@ def test_browser_analysis_and_export(tmp_path, monkeypatch):
     home = client.get("/")
     assert home.status_code == 200
     page = home.get_data(as_text=True)
+    assert VIEWS["scenario"] == "Scenario"
     assert page.count('<option value="') == 25
     token = re.search(r'name="form_token" value="([^"]+)"', page).group(1)
     form = {"form_token": token, "chapter": "16", "symbol": "SPY", "custom_symbol": " qqq "}
@@ -25,6 +26,8 @@ def test_browser_analysis_and_export(tmp_path, monkeypatch):
         response = client.get(run, query_string={"view": view})
         assert response.status_code == 200
         assert f'<h3 id="view-title">{label}' in response.get_data(as_text=True)
+        if view == "scenario":
+            assert "Recent drift and volatility" in response.get_data(as_text=True)
 
     chart = client.get(run + "/files/figures/figure_1_trend_map.png?inline=1")
     assert chart.status_code == 200

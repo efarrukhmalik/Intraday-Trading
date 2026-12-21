@@ -19,8 +19,7 @@ from intraday_trend_navigator.analysis.fibonacci import build_fibonacci_analysis
 from intraday_trend_navigator.analysis.forecasting import build_baseline_forecast
 from intraday_trend_navigator.analysis.fusion import build_decision_panel, decision_panel_rows
 from intraday_trend_navigator.analysis.lifecycle import assess_lifecycle
-from intraday_trend_navigator.analysis.model_adapters import XGBoostLifecycleAdapter, adapter_for_chapter
-from intraday_trend_navigator.analysis.models import LIFECYCLE_STATES, PERMITTED_ACTIONS, ModelRequest, Pivot
+from intraday_trend_navigator.analysis.models import LIFECYCLE_STATES, PERMITTED_ACTIONS, Pivot
 from intraday_trend_navigator.analysis.replay import replay_slice
 from intraday_trend_navigator.analysis.risk_engine import calculate_risk
 from intraday_trend_navigator.analysis.structure import build_parallel_channel, detect_horizontal_levels, detect_pivots
@@ -297,28 +296,16 @@ def test_lifecycle_exhaustion_and_decision_schema() -> None:
     exhaustion = assess_exhaustion(frame, channel.__dict__, fibs)
     lifecycle = assess_lifecycle(frame, channel.__dict__, exhaustion.score)
     risk = calculate_risk("SPY", "etf", 100, 98, 104)
-    model = adapter_for_chapter(1)
-    result = model.predict(ModelRequest("SPY", "us_equity", 1, [{"close": 100.0}], {}, 3))
-    panel = build_decision_panel(lifecycle, channel.__dict__, levels, fibs, exhaustion, risk, result)
+    panel = build_decision_panel(lifecycle, channel.__dict__, levels, fibs, exhaustion, risk)
     assert lifecycle.state in LIFECYCLE_STATES
     assert exhaustion.action_bias in PERMITTED_ACTIONS
     assert panel.permitted_action in PERMITTED_ACTIONS
     assert {"field", "value"}.issubset(decision_panel_rows(panel)[0])
 
 
-def test_required_model_unavailable_schema() -> None:
-    adapter = XGBoostLifecycleAdapter()
-    request = ModelRequest("SPY", "us_equity", 21, [{"close": 100.0}], {"channel_score": 1, "exhaustion_score": 2, "volume_ratio": 1, "gap_percent": 0}, 4)
-    result = adapter.predict(request)
-    assert result.status == "model_unavailable"
-    assert result.median_forecast == []
-    assert set(result.lifecycle_probabilities) == set(LIFECYCLE_STATES)
-    assert result.failure_reason
-
-
 def test_chapter_presets_cover_all_25() -> None:
     assert len(CHAPTER_PRESETS) == 25
-    assert get_chapter_preset(22).default_model_id == "chronos_bolt_es_forecast"
+    assert get_chapter_preset(22).market_profile == "es_futures"
 
 
 def test_replay_slice_does_not_include_future_rows() -> None:
@@ -348,7 +335,7 @@ def test_report_generation() -> None:
         "indicator_rows": [{"rsi": 55}],
         "decision_rows": [{"field": "permitted_action", "value": "wait"}],
         "setup_risk_rows": [{"risk_state": "normal"}],
-        "module_rows": [{"model_status": "model_unavailable"}],
+        "scenario_rows": [{"forecast_source": "Recent drift and volatility"}],
         "lifecycle_rows": [],
         "exhaustion_rows": [],
         "ledger_rows": [],
@@ -356,7 +343,7 @@ def test_report_generation() -> None:
         "structure_summary": "Lifecycle explained.",
         "setup_summary": "Decision explained.",
         "risk_summary": "Risk explained.",
-        "forecast_summary": "Model status explained.",
+        "forecast_summary": "Scenario range explained.",
         "generated_files": ["json/decision_summary.json"],
         "figure_paths": [],
     }
@@ -384,13 +371,13 @@ def test_docx_and_json_report_generation(tmp_path) -> None:
         "indicator_rows": [{"symbol": "SPY", "profile": "Trend Map", "vwap": 100, "rsi": 55, "macd_status": "above signal", "volatility_status": "normal"}],
         "decision_rows": [{"field": "permitted_action", "value": "wait"}],
         "setup_risk_rows": [{"risk_state": "normal"}],
-        "module_rows": [{"model_status": "model_unavailable"}],
+        "scenario_rows": [{"forecast_source": "Recent drift and volatility"}],
         "ledger_rows": [],
         "journal_rows": [],
         "structure_summary": "Lifecycle explained.",
         "setup_summary": "Decision explained.",
         "risk_summary": "Risk explained.",
-        "forecast_summary": "Model status explained.",
+        "forecast_summary": "Scenario range explained.",
         "generated_files": ["json/decision_summary.json"],
         "figure_paths": [],
     }
@@ -406,7 +393,7 @@ def test_docx_and_json_report_generation(tmp_path) -> None:
 
 def test_full_engine_generates_report(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
-    for key in ("DATA_CONNECTOR", "CUSTOM_MODEL_ADAPTERS", "SAMPLE_DATA_DIR", "DISPLAY", "WAYLAND_DISPLAY"):
+    for key in ("DATA_CONNECTOR", "SAMPLE_DATA_DIR", "DISPLAY", "WAYLAND_DISPLAY"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("MARKET_DATA_CACHE_DIR", "configured-cache")
     connector_factory = Mock(wraps=get_data_connector)
@@ -420,7 +407,7 @@ def test_full_engine_generates_report(tmp_path, monkeypatch) -> None:
     assert all(call.args[0].market_data_cache_dir == "configured-cache" for call in connector_factory.call_args_list)
     assert plt.get_backend().lower() == "agg"
     assert result.final_decision in PERMITTED_ACTIONS
-    assert result.decision_summary["model_result"]["status"] == "model_unavailable"
+    assert result.decision_summary["scenario"]["forecast_source"] == "Recent drift and volatility"
     assert result.data_source == "SYNTHETIC_SAMPLE educational OHLCV"
     assert len(result.profile_rows) == 3
     figures = list((Path(result.output_dir) / "figures").glob("*.png"))

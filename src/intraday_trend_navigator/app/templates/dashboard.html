@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Intraday Trend Navigator</title>
+  <title>Intraday Trend Navigator</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
   <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="shell">
-      <a class="brand" href="{{ url_for('home') }}">AI Intraday Trend Navigator</a>
+      <a class="brand" href="{{ url_for('home') }}">Intraday Trend Navigator</a>
       <a class="top-link" href="#about">About &amp; data sources</a>
     </div>
   </header>
@@ -84,8 +84,8 @@
           <li><a href="{{ url_for('download', run_id=run_id, name=name) }}">{{ name }}</a></li>
           {% endfor %}
         </ul>
-        {% elif view in ('decision', 'model') %}
-        {% set details = result.decision_panel if view == 'decision' else result.model_result %}
+        {% elif view in ('decision', 'scenario') %}
+        {% set details = result.decision_panel if view == 'decision' else result.scenario %}
         <dl class="details">
           {% for label, value in details.items() %}
           <div><dt>{{ label | replace('_', ' ') | capitalize }}</dt><dd>

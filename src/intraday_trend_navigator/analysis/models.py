@@ -109,45 +109,6 @@ class ExhaustionAssessment:
 
 
 @dataclass
-class ModelHealth:
-    model_id: str
-    status: str
-    version: str = ""
-    reason: str = ""
-    limitations: list[str] = field(default_factory=list)
-
-
-@dataclass
-class ModelRequest:
-    symbol: str
-    market_profile: str
-    chapter: int
-    bars: list[dict[str, Any]]
-    features: dict[str, Any]
-    forecast_horizon: int = 12
-
-
-@dataclass
-class ModelResult:
-    model_id: str
-    model_version: str
-    market_profile: str
-    inference_timestamp: str
-    input_window: int
-    forecast_horizon: int
-    lifecycle_probabilities: dict[str, float]
-    median_forecast: list[float]
-    quantiles: dict[str, list[float]]
-    directional_confidence: float
-    uncertainty: float
-    explanations: list[EvidenceItem]
-    warnings: list[str]
-    limitations: list[str]
-    status: str
-    failure_reason: str = ""
-
-
-@dataclass
 class RiskAssessment:
     risk_state: str
     permitted: bool
@@ -224,7 +185,6 @@ class PaperTrade:
     position_size: float
     max_planned_loss: float
     risk_state: str
-    model_id: str
     notes: str = ""
 
 
@@ -237,8 +197,6 @@ class ChapterPreset:
     market_profile: str
     required_chart_objects: list[str]
     required_panel_fields: list[str]
-    model_requirement: str
-    default_model_id: str = ""
 
 
 @dataclass
@@ -307,7 +265,7 @@ class AnalysisResult:
     profile_rows: list[dict[str, Any]]
     indicator_rows: list[dict[str, Any]]
     setup_risk_rows: list[dict[str, Any]]
-    module_rows: list[dict[str, Any]]
+    scenario_rows: list[dict[str, Any]]
     decision_summary: dict[str, Any]
     generated_files: list[str]
     report_path: str

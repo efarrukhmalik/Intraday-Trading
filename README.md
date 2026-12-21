@@ -1,4 +1,4 @@
-# AI Intraday Trend Navigator
+# Intraday Trend Navigator
 
 A free local web app for educational intraday trend research inspired by *Master Intraday Trends With AI*.
 
@@ -13,9 +13,8 @@ This is an educational research and paper-planning tool. It does not connect to 
 - Lifecycle states: compression, initial_expansion, established_trend, extended_trend, exhaustion_developing, transition, confirmed_reversal, new_balance.
 - Permitted actions: wait, enter, hold, reduce, exit, reverse, avoid.
 - Risk states: normal, caution, restricted, recovery, shutdown.
-- Extension interfaces for XGBoost, Chronos-Bolt, TimesFM, Moirai, LightGBM, and custom models. The built-in chapter adapters report `model_unavailable` until real inference is implemented in an adapter.
 - Offline sample connector that uses deterministic synthetic educational OHLCV and watermarks outputs.
-- Word and Markdown report generation with charts, profiles, decision, setup, model, lifecycle, levels, Fibonacci, and explainable analysis sections.
+- Word and Markdown report generation with charts, profiles, decision, setup, scenario, lifecycle, levels, Fibonacci, and explainable analysis sections.
 
 ## Windows Quick Start
 
@@ -43,9 +42,9 @@ cd "C:\path\to\IntraDayTrader"
 - Create `.venv` if it does not exist.
 - Install or update the required Python libraries from `requirements.txt`.
 - Install this app into the virtual environment.
-- Start AI Intraday Trend Navigator and open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your default browser.
+- Start Intraday Trend Navigator and open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your default browser.
 
-Choose a chapter and symbol, then select **Run analysis**. Use the result tabs to view the 30m, 15m, and 5m charts, inspect the decision and model output, and download files. Word and Markdown reports are available at the top of the results. Keep the terminal open while using the dashboard and press `Ctrl+C` to stop the local server.
+Choose a chapter and symbol, then select **Run analysis**. Use the result tabs to view the 30m, 15m, and 5m charts, inspect the decision and scenario output, and download files. Word and Markdown reports are available at the top of the results. Keep the terminal open while using the dashboard and press `Ctrl+C` to stop the local server.
 
 If Python is missing or too old, the batch file stops and shows the Python download/PATH instructions. It will not print a false success message.
 
@@ -83,7 +82,7 @@ Use `--port 8766` if the default port is in use, `--no-browser` to keep the brow
 
 ## Offline and Headless Analysis
 
-Install the dependencies before going offline. The Windows batch launcher runs `pip`, so use the virtual environment's Python directly after setup. With the default `sample` connector and no custom adapters configured, analysis and report generation run without network access, a display server, credentials, or trained model weights. Run the following with the virtual environment's Python.
+Install the dependencies before going offline. The Windows batch launcher runs `pip`, so use the virtual environment's Python directly after setup. With the default `sample` connector, analysis and report generation run without network access, a display server or credentials. Run the following with the virtual environment's Python.
 
 ```python
 from intraday_trend_navigator.analysis.engine import run_full_analysis
@@ -102,23 +101,17 @@ Set recognized options through the process environment, a local `.env`, or `apps
 
 The app does not fabricate unavailable market internals. If a data source does not provide breadth/internal data, reports must mark it unavailable.
 
-## Model Extension
+## Scenario calculation
 
-Add a custom model by implementing the adapter protocol in `src/intraday_trend_navigator/analysis/model_adapters.py`, then set:
-
-```text
-CUSTOM_MODEL_ADAPTERS=your_package.your_module.YourAdapter
-```
-
-Adapters must return the same `ModelResult` schema whether inference succeeds or fails. Configure only trusted adapter code and supply any adapter-specific settings through the process environment.
+All 25 presets use the same transparent calculation. Each timeframe uses up to 48 recent returns. Mean return is capped at ±0.09% per bar and volatility is bounded between 0.04% and 0.35%. The 12-step band widens with the square root of elapsed bars. It is illustrative and has no calibrated probability. The dashboard and report summarize the 15-minute setup.
 
 ## Outputs
 
 Each run writes to `outputs/<SYMBOL>_<timestamp>/` with:
 
 - `figures/` PNG charts
-- `tables/` CSV decision, model, levels, Fibonacci, ledger, and journal tables
-- `json/` decision and model output
+- `tables/` CSV decision, scenario, levels, Fibonacci, ledger, and journal tables
+- `json/` decision and scenario output
 - `reports/` Markdown and Word reports with public-facing analysis sections
 - `logs/` run metadata
 
@@ -132,3 +125,11 @@ Each run writes to `outputs/<SYMBOL>_<timestamp>/` with:
 
 This app is for educational, research, planning, simulation, and paper-trading practice only. It is not financial, investment, tax, legal, or trading advice. Trading involves substantial risk, including possible loss of principal. No forecast, score, chart annotation, setup, entry, stop, target, or risk calculation guarantees any outcome.
 
+
+## Data boundaries and upgrades
+
+For an offline run, start in a fresh directory with the default sample connector. A sample CSV that already exists is reused. Keep sample files separate from external data. Do not include downloaded data, local configuration or output folders in a shared archive. The commercial connector is an unimplemented placeholder.
+
+For a separate personal Linux demo with network access and appropriate data rights, run `DATA_CONNECTOR=yahoo python -m intraday_trend_navigator --no-browser`. This setting applies only to that process. Check the source label for cached results.
+
+The Scenario tab replaces the former extension panel. New runs write `tables/scenario_summary.csv` and a `scenario` object in the decision summary. Regenerate older reports in a fresh output directory to use this schema.

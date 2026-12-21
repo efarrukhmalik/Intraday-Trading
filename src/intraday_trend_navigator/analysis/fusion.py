@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from intraday_trend_navigator.analysis.models import DecisionPanel, EvidenceItem, ExhaustionAssessment, FibonacciAnalysis, LifecycleAssessment, ModelResult, RiskResult
+from intraday_trend_navigator.analysis.models import DecisionPanel, EvidenceItem, ExhaustionAssessment, FibonacciAnalysis, LifecycleAssessment, RiskResult
 
 
 def build_decision_panel(
@@ -12,7 +12,6 @@ def build_decision_panel(
     fibs: FibonacciAnalysis,
     exhaustion: ExhaustionAssessment,
     risk: RiskResult,
-    model_result: ModelResult,
 ) -> DecisionPanel:
     close_mid = _last(channel.get("mid"))
     supports = [float(level.price if hasattr(level, "price") else level.get("price")) for level in levels if (getattr(level, "kind", None) or level.get("kind")) == "support"] if levels else []
@@ -41,7 +40,7 @@ def build_decision_panel(
     primary = nearest_resistance if direction == "up" else nearest_support if direction == "down" else None
     fib_context = _fib_context(fibs)
     remaining = abs(primary - close_mid) if primary is not None and close_mid is not None else None
-    evidence_for = list(lifecycle.evidence) + list(exhaustion.evidence[:3]) + [EvidenceItem("model", model_result.status, model_result.directional_confidence, model_result.failure_reason or model_result.model_id)]
+    evidence_for = list(lifecycle.evidence) + list(exhaustion.evidence[:3])
     invalidation_evidence = [EvidenceItem("invalidation", str(invalidation), 1.0, "Current hold thesis fails at this structural reference.")]
     return DecisionPanel(
         current_direction=direction,

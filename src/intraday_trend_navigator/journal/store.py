@@ -8,7 +8,7 @@ from intraday_trend_navigator.analysis.models import PaperTrade
 from intraday_trend_navigator.utils.files import ensure_dir
 
 
-def paper_trade_from_decision(symbol: str, market: str, panel, risk, model_result, notes: str = "") -> PaperTrade:
+def paper_trade_from_decision(symbol: str, market: str, panel, risk, notes: str = "") -> PaperTrade:
     return PaperTrade(
         symbol=symbol,
         market=market,
@@ -23,7 +23,6 @@ def paper_trade_from_decision(symbol: str, market: str, panel, risk, model_resul
         position_size=risk.position_size,
         max_planned_loss=risk.risk_dollars,
         risk_state=risk.risk_state,
-        model_id=model_result.model_id,
         notes=notes,
     )
 

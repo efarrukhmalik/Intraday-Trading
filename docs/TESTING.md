@@ -1,6 +1,6 @@
 # Testing
 
-The test suite covers symbol mapping, independent timeframes, pivot confirmation, support/resistance, trend channels, Fibonacci levels, lifecycle/exhaustion scoring, decision schema, model-unavailable schema, replay, and report generation.
+The test suite covers symbol mapping, independent timeframes, pivot confirmation, support/resistance, trend channels, Fibonacci levels, lifecycle/exhaustion scoring, decision schema, scenario outputs, replay, and report generation.
 
 Run from the repository root with the development extra installed.
 

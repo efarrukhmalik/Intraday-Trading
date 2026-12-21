@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve AI Intraday Trend Navigator.
+Thanks for helping improve Intraday Trend Navigator.
 
 ## Local Setup
 

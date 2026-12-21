@@ -16,7 +16,7 @@ from intraday_trend_navigator.config.settings import AppSettings, load_settings
 from intraday_trend_navigator.config.symbols import infer_asset_class, normalize_symbol
 from intraday_trend_navigator.utils.files import ensure_dir, safe_symbol_token
 
-APP_USER_AGENT = "AIIntradayTrendNavigator/0.1"
+APP_USER_AGENT = "IntradayTrendNavigator/0.1"
 
 
 class DataConnector(ABC):

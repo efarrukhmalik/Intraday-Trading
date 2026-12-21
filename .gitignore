@@ -14,9 +14,7 @@ outputs/*
 !outputs/.gitkeep
 sample_outputs/*
 !sample_outputs/.gitkeep
-model_artifacts/*
-!model_artifacts/.gitkeep
 data/market_cache/
 data/samples/
 outputs_smoke/
-/AI Intraday Trend Navigator.spec
+/Intraday Trend Navigator.spec

@@ -29,7 +29,7 @@ TABLES = {
 VIEWS = {
     **{key: profile.label for key, profile in TIMEFRAME_PROFILES.items()},
     "decision": "Decision",
-    "model": "Model",
+    "scenario": "Scenario",
     "indicators": "Indicators",
     "ledger": "Ledger",
     "journal": "Journal",
@@ -119,7 +119,7 @@ def create_app(output_root: str | Path = "outputs") -> Flask:
         reports = [name for name in files if name.startswith("reports/")]
         chart = PROFILE_CHARTS.get(view)
         table = TABLES.get(view)
-        if view == "model":
+        if view == "scenario":
             chart = "figures/figure_4_forecast.png"
         if view in PROFILE_CHARTS:
             table = "tables/timeframe_profile_summary.csv"

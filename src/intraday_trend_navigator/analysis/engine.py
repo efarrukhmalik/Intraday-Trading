@@ -14,14 +14,12 @@ from intraday_trend_navigator.analysis.forecasting import build_baseline_forecas
 from intraday_trend_navigator.analysis.fusion import build_decision_panel, decision_panel_rows
 from intraday_trend_navigator.analysis.indicators import add_indicators, indicator_alignment
 from intraday_trend_navigator.analysis.lifecycle import assess_lifecycle, build_session_ledger
-from intraday_trend_navigator.analysis.model_adapters import adapter_for_chapter, load_custom_adapter
-from intraday_trend_navigator.analysis.models import AnalysisResult, ModelRequest, ModelResult
+from intraday_trend_navigator.analysis.models import AnalysisResult
 from intraday_trend_navigator.analysis.risk_engine import calculate_risk
 from intraday_trend_navigator.analysis.structure import build_parallel_channel, classify_structure, detect_horizontal_levels, detect_pivots, validate_data
 from intraday_trend_navigator.charts.charting import plot_candlestick, plot_forecast_overlay
 from intraday_trend_navigator.config.chapter_presets import get_chapter_preset
 from intraday_trend_navigator.config.profiles import TIMEFRAME_PROFILES
-from intraday_trend_navigator.config.settings import load_settings
 from intraday_trend_navigator.config.symbols import infer_asset_class, infer_market_profile, normalize_symbol
 from intraday_trend_navigator.journal.store import paper_trade_from_decision, paper_trade_rows
 from intraday_trend_navigator.reports.report_writer import build_markdown_report, write_csv, write_docx_report, write_json, write_markdown
@@ -82,77 +80,6 @@ def _risk_prices(active_frame: pd.DataFrame, channel: dict[str, object], levels:
     if abs(target - entry) < abs(entry - stop):
         target = entry + 2.0 * abs(entry - stop) if direction != "down" else entry - 2.0 * abs(entry - stop)
     return entry, stop, target
-
-
-def _bars_for_model(frame: pd.DataFrame, limit: int = 180) -> list[dict[str, Any]]:
-    bars: list[dict[str, Any]] = []
-    for timestamp, row in frame.tail(limit).iterrows():
-        bars.append(
-            {
-                "timestamp": timestamp.isoformat() if hasattr(timestamp, "isoformat") else str(timestamp),
-                "open": float(row["open"]),
-                "high": float(row["high"]),
-                "low": float(row["low"]),
-                "close": float(row["close"]),
-                "volume": float(row.get("volume", 0) or 0),
-            }
-        )
-    return bars
-
-
-def _feature_bundle(active_frame: pd.DataFrame, channel: dict[str, object], exhaustion_score: float) -> dict[str, Any]:
-    latest = active_frame.iloc[-1]
-    volume_ratio = 0.0
-    if "volume" in active_frame and "volume_avg20" in active_frame:
-        denominator = float(latest.get("volume_avg20", 0) or 0)
-        volume_ratio = float(latest.get("volume", 0) or 0) / denominator if denominator else 0.0
-    close_window = [float(value) for value in active_frame["close"].tail(96).tolist()]
-    return {
-        "channel_score": float(channel.get("score", 0) or 0),
-        "exhaustion_score": float(exhaustion_score),
-        "volume_ratio": round(volume_ratio, 4),
-        "gap_percent": 0.0,
-        "close_window": close_window,
-        "overnight_range": 0.0,
-        "cash_session_position": "regular_session",
-        "volatility_regime": "elevated" if float(latest.get("atr14", 0) or 0) / max(float(latest.get("close", 1)), 1e-9) > 0.025 else "normal",
-        "event_window": "not_configured",
-        "session_label": "regular" if active_frame.attrs.get("is_synthetic", False) else "provider_session",
-        "rate_context": "not_configured",
-        "operating_window": "24x7" if str(active_frame.attrs.get("symbol", "")).endswith("-USD") else "intraday",
-    }
-
-
-def _model_adapter(chapter: int, market_profile: str):
-    settings = load_settings()
-    if settings.custom_model_adapters.strip():
-        for dotted_path in [part.strip() for part in settings.custom_model_adapters.split(",") if part.strip()]:
-            adapter = load_custom_adapter(dotted_path)
-            if market_profile in getattr(adapter, "supported_markets", set()):
-                return adapter
-    return adapter_for_chapter(chapter)
-
-
-def _model_result_to_forecast(frame: pd.DataFrame, model_result: ModelResult, fallback: pd.DataFrame) -> pd.DataFrame:
-    if model_result.status == "ok" and model_result.median_forecast:
-        forecast = pd.DataFrame({"median": model_result.median_forecast})
-        low = model_result.quantiles.get("q10") or model_result.quantiles.get("low")
-        high = model_result.quantiles.get("q90") or model_result.quantiles.get("high")
-        if low and high:
-            forecast["low"] = low
-            forecast["high"] = high
-        else:
-            last = float(frame["close"].iloc[-1])
-            band = abs(last) * 0.0015
-            forecast["low"] = forecast["median"] - band
-            forecast["high"] = forecast["median"] + band
-        direction = "up" if float(forecast["median"].iloc[-1]) > float(frame["close"].iloc[-1]) else "down" if float(forecast["median"].iloc[-1]) < float(frame["close"].iloc[-1]) else "sideways"
-        forecast["direction"] = direction
-        forecast["source"] = model_result.model_id
-        return forecast
-    fallback = fallback.copy()
-    fallback["source"] = "deterministic_baseline"
-    return fallback
 
 
 def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = "outputs", cache_dir: str | Path | None = None) -> AnalysisResult:
@@ -244,16 +171,7 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         entry, stop, target = _risk_prices(active_frame, active_channel, active_levels)
     risk = calculate_risk(display_symbol, asset_class, entry, stop, target)
 
-    features = _feature_bundle(active_frame, active_channel, exhaustion_by_profile["active_setup"].score)
-    request = ModelRequest(display_symbol, market_profile, int(chapter_preset.chapter), _bars_for_model(active_frame), features, forecast_horizon=12)
-    adapter = _model_adapter(chapter_preset.chapter, market_profile)
-    adapter.load()
-    model_result = adapter.predict(request)
-    model_forecast = _model_result_to_forecast(active_frame, model_result, forecasts_by_profile["active_setup"])
-    for key in forecasts_by_profile:
-        if key == "active_setup":
-            forecasts_by_profile[key] = model_forecast
-
+    scenario = forecasts_by_profile["active_setup"]
     decision_panel = build_decision_panel(
         lifecycle_by_profile["active_setup"],
         active_channel,
@@ -261,9 +179,8 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         fibs_by_profile["active_setup"],
         exhaustion_by_profile["active_setup"],
         risk,
-        model_result,
     )
-    paper_trade = paper_trade_from_decision(display_symbol, market_profile, decision_panel, risk, model_result, "Educational paper-journal row generated from current decision panel.")
+    paper_trade = paper_trade_from_decision(display_symbol, market_profile, decision_panel, risk, "Educational paper-journal row generated from current decision panel.")
     setup_alignment, alignment_notes = indicator_alignment(active_frame)
 
     profile_figure_names = {
@@ -290,7 +207,7 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
                 )
             )
         )
-    figure_paths.append(str(plot_forecast_overlay(active_frame, model_forecast, run_folder / "figures" / "figure_4_forecast.png", "Forecast", channel=active_channel, watermark="SYNTHETIC SAMPLE" if active_frame.attrs.get("is_synthetic", False) else "")))
+    figure_paths.append(str(plot_forecast_overlay(active_frame, scenario, run_folder / "figures" / "figure_4_forecast.png", "Forecast", channel=active_channel, watermark="SYNTHETIC SAMPLE" if active_frame.attrs.get("is_synthetic", False) else "")))
 
     decision_rows = decision_panel_rows(decision_panel)
     setup_risk_rows = [
@@ -313,19 +230,14 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
             "exhaustion_score": decision_panel.exhaustion_score,
         }
     ]
-    module_rows = [
+    scenario_rows = [
         {
             "symbol": display_symbol,
             "chapter": chapter_preset.chapter,
             "market_profile": market_profile,
-            "model_id": model_result.model_id,
-            "model_version": model_result.model_version,
-            "model_status": model_result.status,
-            "failure_reason": model_result.failure_reason,
-            "forecast_source": str(model_forecast.get("source", pd.Series([""])).iloc[-1]) if "source" in model_forecast else "",
-            "forecast_direction": str(model_forecast["direction"].iloc[-1]) if "direction" in model_forecast else "sideways",
-            "median_end": _round(float(model_forecast["median"].iloc[-1])) if not model_forecast.empty else "",
-            "uncertainty": model_result.uncertainty,
+            "forecast_source": str(scenario.get("source", pd.Series([""])).iloc[-1]) if "source" in scenario else "",
+            "forecast_direction": str(scenario["direction"].iloc[-1]) if "direction" in scenario else "sideways",
+            "median_end": _round(float(scenario["median"].iloc[-1])) if not scenario.empty else "",
         }
     ]
     lifecycle_rows = [{"profile": TIMEFRAME_PROFILES[key].label, **asdict(value)} for key, value in lifecycle_by_profile.items()]
@@ -345,14 +257,14 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
     write_csv(run_folder / "tables" / "indicator_summary.csv", indicator_rows)
     write_csv(run_folder / "tables" / "decision_panel.csv", decision_rows)
     write_csv(run_folder / "tables" / "setup_risk_decision.csv", setup_risk_rows)
-    write_csv(run_folder / "tables" / "model_output.csv", module_rows)
+    write_csv(run_folder / "tables" / "scenario_summary.csv", scenario_rows)
     write_csv(run_folder / "tables" / "lifecycle_summary.csv", lifecycle_rows)
     write_csv(run_folder / "tables" / "exhaustion_summary.csv", exhaustion_rows)
     write_csv(run_folder / "tables" / "support_resistance_levels.csv", level_rows)
     write_csv(run_folder / "tables" / "fibonacci_levels.csv", fib_rows)
     write_csv(run_folder / "tables" / "trend_ledger.csv", ledger_rows)
     write_csv(run_folder / "tables" / "journal_rows.csv", journal_rows)
-    write_csv(run_folder / "data" / "forecast_output.csv", model_forecast)
+    write_csv(run_folder / "data" / "forecast_output.csv", scenario)
 
     source_set = sorted({str(row["data_source"]) for row in quality_rows})
     decision_summary = {
@@ -366,7 +278,7 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         "data_quality_status": "pass" if all(row["status"] == "pass" for row in quality_rows) else "warning",
         "final_decision": decision_panel.permitted_action,
         "decision_panel": _plain(decision_panel),
-        "model_result": _plain(model_result),
+        "scenario": scenario_rows[0],
         "risk_result": asdict(risk),
         "fib_trade_plan": trade_plan,
         "structure_notes": {key: value.notes for key, value in structures.items()},
@@ -377,7 +289,6 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         "market_internals": "not provided or inferred by this public app",
     }
     write_json(run_folder / "json" / "decision_summary.json", decision_summary)
-    write_json(run_folder / "json" / "model_result.json", model_result)
     write_json(run_folder / "json" / "paper_journal_entry.json", paper_trade)
 
     report_payload = {
@@ -393,7 +304,8 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         "indicator_rows": indicator_rows,
         "decision_rows": decision_rows,
         "setup_risk_rows": setup_risk_rows,
-        "module_rows": module_rows,
+        "scenario_rows": scenario_rows,
+        "forecast_summary": "The 12-bar scenario uses recent returns and volatility from the active setup. Its range is illustrative.",
         "lifecycle_rows": lifecycle_rows,
         "exhaustion_rows": exhaustion_rows,
         "level_rows": level_rows[:20],
@@ -403,7 +315,6 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         "structure_summary": f"Active setup lifecycle is {decision_panel.lifecycle_state}; channel quality is {decision_panel.channel_quality}; trend number is {decision_panel.trend_number}.",
         "setup_summary": f"Action {decision_panel.permitted_action}; zone {decision_panel.entry_or_wait_zone}; invalidation {decision_panel.structural_invalidation}; targets {decision_panel.first_target} and {decision_panel.primary_target}.",
         "risk_summary": f"Risk state {risk.risk_state}; status {risk.final_risk_status}; reward/risk {risk.reward_risk}; reason {risk.reason_code}.",
-        "forecast_summary": f"Model {model_result.model_id} status {model_result.status}. Forecast path source: {module_rows[0]['forecast_source']}. Required models return model_unavailable rather than fabricated output when missing.",
         "generated_files": [],
         "figure_paths": figure_paths,
     }
@@ -428,7 +339,7 @@ def run_full_analysis(symbol: str, chapter: int = 16, output_root: str | Path = 
         profile_rows=quality_rows,
         indicator_rows=indicator_rows,
         setup_risk_rows=setup_risk_rows,
-        module_rows=module_rows,
+        scenario_rows=scenario_rows,
         decision_summary=decision_summary,
         generated_files=generated_files,
         report_path=str(report_path),

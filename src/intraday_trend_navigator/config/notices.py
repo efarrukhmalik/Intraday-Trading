@@ -4,13 +4,13 @@ DATA_SOURCE_NOTICE_TITLE = "Data Source and Commercial Use Notice"
 
 TRADING_DISCLAIMER_TITLE = "Trading Risk Disclaimer"
 
-TRADING_DISCLAIMER_BODY = """AI Intraday Trend Navigator is provided for educational, research, planning, simulation, and paper-trading practice only. It is not financial, investment, tax, legal, or trading advice.
+TRADING_DISCLAIMER_BODY = """Intraday Trend Navigator is provided for educational, research, planning, simulation, and paper-trading practice only. It is not financial, investment, tax, legal, or trading advice.
 
 Trading and investing involve substantial risk, including the possible loss of principal. Forecasts, scores, chart annotations, scenarios, example entries, stops, targets, and risk calculations are informational estimates only and do not guarantee any result.
 
 Users are responsible for their own decisions, independent verification, risk controls, and compliance with applicable laws, exchange rules, broker requirements, and market-data vendor terms. The app does not place trades, connect to brokerage accounts, manage live accounts, or provide automated live trading."""
 
-DATA_SOURCE_NOTICE_BODY = """AI Intraday Trend Navigator uses synthetic educational data by default. The optional Yahoo Finance chart API demo connector is for educational, research, demonstration, and personal analysis workflows.
+DATA_SOURCE_NOTICE_BODY = """Intraday Trend Navigator uses synthetic educational data by default. The optional Yahoo Finance chart API demo connector is for educational, research, demonstration, and personal analysis workflows.
 
 The Yahoo Finance demo connector is not intended for commercial use, redistribution, production trading systems, client-facing financial products, paid advisory services, or institutional use.
 
@@ -26,7 +26,7 @@ REPORT_DATA_SOURCE_NOTE = (
 )
 
 REPORT_TRADING_DISCLAIMER = (
-    "AI Intraday Trend Navigator is provided for "
+    "Intraday Trend Navigator is provided for "
     "educational, research, planning, simulation, and paper-trading practice only. "
     "It is not financial, investment, tax, legal, or trading advice. Trading and "
     "investing involve substantial risk, including possible loss of principal. "

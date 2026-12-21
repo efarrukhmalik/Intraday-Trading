@@ -42,7 +42,7 @@ if defined SETUP_ONLY (
 )
 
 echo.
-echo Starting AI Intraday Trend Navigator...
+echo Starting Intraday Trend Navigator...
 "%VENV_PY%" -m %APP_MODULE%
 if errorlevel 1 goto RunFailed
 exit /b 0

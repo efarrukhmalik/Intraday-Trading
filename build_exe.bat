@@ -13,7 +13,7 @@ if errorlevel 1 (
 
 python -m PyInstaller ^
   --noconfirm ^
-  --name "AI Intraday Trend Navigator" ^
+  --name "Intraday Trend Navigator" ^
   --paths src ^
   --collect-data intraday_trend_navigator.app ^
   src\intraday_trend_navigator\__main__.py

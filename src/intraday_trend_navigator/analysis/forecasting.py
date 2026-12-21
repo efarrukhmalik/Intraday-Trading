@@ -7,8 +7,7 @@ import pandas as pd
 def build_baseline_forecast(frame: pd.DataFrame, steps: int = 12) -> pd.DataFrame:
     """Build a compact intraday scenario path.
 
-    The app uses a transparent statistical scenario, not a trained predictive
-    model. The band is intentionally tight enough for day-trading review while
+    The band is intentionally tight enough for day-trading review while
     still widening as the projection moves away from the current candle.
     """
 
@@ -31,6 +30,7 @@ def build_baseline_forecast(frame: pd.DataFrame, steps: int = 12) -> pd.DataFram
         }
     )
     forecast["direction"] = forecast_direction(last, float(forecast["median"].iloc[-1]))
+    forecast["source"] = "Recent drift and volatility"
     return forecast
 
 

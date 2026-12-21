@@ -70,5 +70,5 @@ def calculate_risk(
         final_risk_status=status,
         risk_state=risk_state,
         reason_code=reason_code,
-        notes=notes or ["Risk calculation completed. Models cannot override this risk state."],
+        notes=notes or ["Risk calculation completed."],
     )

@@ -18,7 +18,7 @@ from intraday_trend_navigator.config.notices import (
 from intraday_trend_navigator.config.symbols import DEFAULT_SYMBOLS
 
 
-APP_TITLE = "AI Intraday Trend Navigator"
+APP_TITLE = "Intraday Trend Navigator"
 APP_SUBTITLE = "Trend lifecycle, Fibonacci confluence, exhaustion, replay, and educational forecasting"
 ttk = None
 
@@ -108,7 +108,7 @@ class TradingForecastApp(tk.Tk):
             "Active Setup",
             "Execution",
             "Decision",
-            "Model",
+            "Scenario",
             "Indicators",
             "Ledger",
             "Journal",
@@ -190,7 +190,7 @@ class TradingForecastApp(tk.Tk):
         self._set_tab("Active Setup", self._format_profile(profile_sections.get("Active Setup"), result))
         self._set_tab("Execution", self._format_profile(profile_sections.get("Trade Execution"), result))
         self._set_tab("Decision", self._format_dict(result.decision_summary.get("decision_panel", {})))
-        self._set_tab("Model", self._format_dict(result.decision_summary.get("model_result", {})))
+        self._set_tab("Scenario", self._format_dict(result.decision_summary.get("scenario", {})))
         self._set_tab("Indicators", self._format_rows(result.indicator_rows))
         self._set_tab("Ledger", self._format_generated_table(result, "trend_ledger.csv"))
         self._set_tab("Journal", self._format_generated_table(result, "journal_rows.csv"))
@@ -272,7 +272,7 @@ class TradingForecastApp(tk.Tk):
             APP_TITLE,
             f"{APP_TITLE}\n\n{APP_SUBTITLE}\n\n"
             "This app generates educational analysis, scenarios, charts, CSV files, JSON summaries, and Word reports. "
-            "It does not include broker login, live order submission, or automated live trading. Users can extend it with custom model adapters.\n\n"
+            "It does not include broker login, live order submission, or automated live trading.\n\n"
             f"{TRADING_DISCLAIMER_TITLE}\n\n{TRADING_DISCLAIMER_BODY}\n\n"
             f"{DATA_SOURCE_NOTICE_TITLE}\n\n{DATA_SOURCE_NOTICE_BODY}",
         )

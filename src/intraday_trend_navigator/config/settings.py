@@ -14,7 +14,6 @@ class AppSettings:
     commercial_provider_base_url: str = ""
     market_data_cache_dir: str = "data/market_cache"
     sample_data_dir: str = "data/samples"
-    custom_model_adapters: str = ""
 
 
 def load_settings(settings_path: str | Path = "appsettings.json") -> AppSettings:
@@ -25,7 +24,6 @@ def load_settings(settings_path: str | Path = "appsettings.json") -> AppSettings
         "commercial_provider_base_url": "",
         "market_data_cache_dir": "data/market_cache",
         "sample_data_dir": "data/samples",
-        "custom_model_adapters": "",
     }
     path = Path(settings_path)
     if path.exists():
@@ -52,7 +50,6 @@ def load_settings(settings_path: str | Path = "appsettings.json") -> AppSettings
         "COMMERCIAL_PROVIDER_BASE_URL": "commercial_provider_base_url",
         "MARKET_DATA_CACHE_DIR": "market_data_cache_dir",
         "SAMPLE_DATA_DIR": "sample_data_dir",
-        "CUSTOM_MODEL_ADAPTERS": "custom_model_adapters",
     }
     for env_key, field_name in env_map.items():
         env_value = os.environ.get(env_key, file_environment.get(env_key))
